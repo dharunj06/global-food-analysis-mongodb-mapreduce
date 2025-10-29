@@ -1,0 +1,27 @@
+# Python
+.venv/
+env/
+ENV/
+venv/
+*.py[cod]
+__pycache__/
+*.so
+
+# Editor/IDE
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# dotenv
+.env
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big Data Analysis of Global Food Products</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 1000px;
+            width: 100%;
+            position: relative;
+            z-index: 2;
+            margin: 20px;
+        }
+
+        .bubbles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .bubbles span {
+            position: absolute;
+            bottom: -200px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 50%;
+            filter: blur(6px);
+            animation: floatUp linear infinite;
+            opacity: 0.9;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(0deg);
+            }
+            100% {
+                transform: translateY(-120vh) rotate(720deg);
+            }
+        }
+
+        .bubbles span:nth-child(1) { width: 80px; height: 80px; left: 5%; animation-duration: 18s; animation-delay: 0s; }
+        .bubbles span:nth-child(2) { width: 40px; height: 40px; left: 15%; animation-duration: 12s; animation-delay: 2s; }
+        .bubbles span:nth-child(3) { width: 100px; height: 100px; left: 25%; animation-duration: 22s; animation-delay: 4s; }
+        .bubbles span:nth-child(4) { width: 60px; height: 60px; left: 35%; animation-duration: 16s; animation-delay: 1s; }
+        .bubbles span:nth-child(5) { width: 120px; height: 120px; left: 47%; animation-duration: 26s; animation-delay: 3s; }
+        .bubbles span:nth-child(6) { width: 30px; height: 30px; left: 58%; animation-duration: 10s; animation-delay: 0s; }
+        .bubbles span:nth-child(7) { width: 90px; height: 90px; left: 68%; animation-duration: 20s; animation-delay: 2s; }
+        .bubbles span:nth-child(8) { width: 50px; height: 50px; left: 78%; animation-duration: 14s; animation-delay: 5s; }
+        .bubbles span:nth-child(9) { width: 70px; height: 70px; left: 88%; animation-duration: 19s; animation-delay: 7s; }
+        .bubbles span:nth-child(10){ width: 45px; height: 45px; left: 60%; animation-duration: 13s; animation-delay: 6s; }
+        .bubbles span:nth-child(11){ width: 110px; height: 110px; left: 40%; animation-duration: 24s; animation-delay: 4.5s; }
+        .bubbles span:nth-child(12){ width: 35px; height: 35px; left: 90%; animation-duration: 11s; animation-delay: 8s; }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        h2.subheading {
+            color: #4a5568;
+            text-align: center;
+            margin: 8px 0 22px;
+            font-size: 1.05em;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 200px;
+        }
+
+        select:hover {
+            border-color: #764ba2;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #764ba2;
+            box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.1);
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .spinner.active {
+            display: block;
+        }
+
+        .spinner::after {
+            content: "";
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            display: none;
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #c33;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        th:first-child {
+            width: 80px;
+            text-align: center;
+        }
+
+        th:last-child {
+            width: 120px;
+            text-align: right;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        td:first-child {
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        td:last-child {
+            text-align: right;
+            font-weight: 600;
+            color: #764ba2;
+        }
+
+        tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Action buttons section */
+        .action-buttons {
+            display: none;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .action-buttons.active {
+            display: flex;
+        }
+
+        .action-buttons button {
+            flex: 1;
+            min-width: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .btn-tertiary {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        /* Graph section */
+        .graph-section {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .graph-section.active {
+            display: block;
+        }
+
+        .graph-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .graph-controls label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .graph-controls select {
+            min-width: 180px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            select, button {
+                width: 100%;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .action-buttons button {
+                width: 100%;
+            }
+
+            th, td {
+                padding: 10px 8px;
+                font-size: 14px;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.3em;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Big Data Analysis of Global Food Products</h1>
+        <h2 class="subheading">MapReduced framework from DB</h2>
+
+        <div class="controls">
+            <select id="analysisType">
+                <option value="">-- Select Analysis Type --</option>
+                <option value="brands">Top 10 Brands</option>
+                <option value="categories">Top 10 Food Categories</option>
+                <option value="countries">Top 10 Countries by Products</option>
+            </select>
+            <button id="runBtn" onclick="runAnalysis()">Run Analysis</button>
+        </div>
+
+        <div class="spinner" id="spinner"></div>
+        
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Name</th>
+                        <th>Count</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+
+            <div class="action-buttons" id="actionButtons">
+                <button class="btn-secondary" onclick="saveResultsAsCSV()">
+                    💾 Save Results
+                </button>
+                <button class="btn-tertiary" onclick="toggleGraphSection()">
+                    📊 Show Graph
+                </button>
+            </div>
+
+            <div class="graph-section" id="graphSection">
+                <div class="graph-controls">
+                    <label for="chartType">Select Chart Type:</label>
+                    <select id="chartType" onchange="updateChart()">
+                        <option value="bar">Bar Chart</option>
+                        <option value="pie">Pie Chart</option>
+                        <option value="line">Line Chart</option>
+                        <option value="doughnut">Doughnut Chart</option>
+                        <option value="radar">Radar Chart</option>
+                    </select>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dataChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bubbles" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <script>
+        let currentData = [];
+        let currentChart = null;
+
+        async function runAnalysis() {
+            const typeSelect = document.getElementById('analysisType');
+            const selectedType = typeSelect.value;
+
+            if (!selectedType) {
+                showError('Please select an analysis type');
+                return;
+            }
+
+            console.log('runAnalysis: requested type=', selectedType);
+            hideError();
+            hideResults();
+            hideActionButtons();
+            hideGraphSection();
+            showSpinner();
+            disableButton();
+
+            try {
+                const response = await fetch('/run_analysis', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ type: selectedType })
+                });
+
+                const raw = await response.text();
+                if (!response.ok) {
+                    console.error('runAnalysis: server returned non-OK', response.status, raw);
+                    // show raw body in the UI for easier debugging
+                    showError(`Server error ${response.status}: ${raw}`);
+                    return;
+                }
+
+                let data;
+                try {
+                    data = JSON.parse(raw);
+                } catch (err) {
+                    console.error('runAnalysis: failed to parse JSON', err, raw);
+                    showError('Server returned invalid JSON. See console for details.');
+                    return;
+                }
+
+                if (!Array.isArray(data)) {
+                    console.error('runAnalysis: unexpected payload (not an array):', data);
+                    showError('Server returned unexpected data format. See console for details.');
+                    return;
+                }
+
+                currentData = data;
+                displayResults(data);
+                if (data.length > 0) {
+                    showActionButtons();
+                } else {
+                    hideActionButtons();
+                    showError('No results returned for the selected analysis.');
+                }
+            } catch (error) {
+                console.error('runAnalysis: fetch failed', error);
+                showError(`Failed to fetch analysis: ${error.message} (see console)`);
+            } finally {
+                hideSpinner();
+                enableButton();
+            }
+        }
+
+        function displayResults(data) {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            if (!Array.isArray(data) || data.length === 0) {
+                // nothing to display
+                showResults();
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${escapeHtml(String(item.name || ''))}</td>
+                    <td>${Number(item.count || 0).toLocaleString()}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            showResults();
+        }
+
+        function saveResultsAsCSV() {
+            if (currentData.length === 0) {
+                showError('No data to save');
+                return;
+            }
+
+            const typeSelect = document.getElementById('analysisType');
+            const selectedType = typeSelect.options[typeSelect.selectedIndex].text;
+            
+            let csvContent = "Rank,Name,Count\n";
+            
+            currentData.forEach((item, index) => {
+                const name = item.name.replace(/"/g, '""');
+                csvContent += `${index + 1},"${name}",${item.count}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const filename = `${selectedType.replace(/\s+/g, '_')}_${timestamp}.csv`;
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function toggleGraphSection() {
+            const graphSection = document.getElementById('graphSection');
+            const isVisible = graphSection.classList.contains('active');
+            
+            if (isVisible) {
+                hideGraphSection();
+            } else {
+                showGraphSection();
+                if (!currentChart) {
+                    updateChart();
+                }
+            }
+        }
+
+        function updateChart() {
+            if (currentData.length === 0) return;
+
+            const ctx = document.getElementById('dataChart').getContext('2d');
+            const chartType = document.getElementById('chartType').value;
+
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            const labels = currentData.map(item => item.name);
+            const values = currentData.map(item => item.count);
+
+            const colors = [
+                'rgba(102, 126, 234, 0.8)',
+                'rgba(118, 75, 162, 0.8)',
+                'rgba(72, 187, 120, 0.8)',
+                'rgba(237, 137, 54, 0.8)',
+                'rgba(245, 101, 101, 0.8)',
+                'rgba(66, 153, 225, 0.8)',
+                'rgba(159, 122, 234, 0.8)',
+                'rgba(236, 201, 75, 0.8)',
+                'rgba(246, 173, 85, 0.8)',
+                'rgba(129, 230, 217, 0.8)'
+            ];
+
+            const borderColors = colors.map(c => c.replace('0.8', '1'));
+
+            const config = {
+                type: chartType,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Count',
+                        data: values,
+                        backgroundColor: colors,
+                        borderColor: borderColors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: chartType === 'pie' || chartType === 'doughnut',
+                            position: 'right'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Analysis Results',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    scales: chartType === 'radar' ? {
+                        r: {
+                            beginAtZero: true
+                        }
+                    } : (chartType !== 'pie' && chartType !== 'doughnut' ? {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    } : {})
+                }
+            };
+
+            currentChart = new Chart(ctx, config);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showSpinner() {
+            document.getElementById('spinner').classList.add('active');
+        }
+
+        function hideSpinner() {
+            document.getElementById('spinner').classList.remove('active');
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.remove('active');
+        }
+
+        function showResults() {
+            document.getElementById('results').classList.add('active');
+        }
+
+        function hideResults() {
+            document.getElementById('results').classList.remove('active');
+        }
+
+        function showActionButtons() {
+            document.getElementById('actionButtons').classList.add('active');
+        }
+
+        function hideActionButtons() {
+            document.getElementById('actionButtons').classList.remove('active');
+        }
+
+        function showGraphSection() {
+            document.getElementById('graphSection').classList.add('active');
+        }
+
+        function hideGraphSection() {
+            document.getElementById('graphSection').classList.remove('active');
+        }
+
+        function disableButton() {
+            document.getElementById('runBtn').disabled = true;
+        }
+
+        function enableButton() {
+            document.getElementById('runBtn').disabled = false;
+        }
+
+        document.getElementById('analysisType').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                runAnalysis();
+            }
+        });
+
+        // Global error handler to surface uncaught exceptions to the console and to the UI
+        window.addEventListener('error', function (event) {
+            console.error('Uncaught error:', event.error || event.message, event);
+            // don't overwrite existing visible errors
+            const errDiv = document.getElementById('error');
+            if (!errDiv.classList.contains('active')) {
+                showError('An unexpected error occurred. See console for details.');
+            }
+        });
+
+        // Also catch unhandled promise rejections
+        window.addEventListener('unhandledrejection', function (event) {
+            console.error('Unhandled rejection:', event.reason);
+            const errDiv = document.getElementById('error');
+            if (!errDiv.classList.contains('active')) {
+                showError('An unexpected error occurred (promise rejection). See console for details.');
+            }
+        });
+    </script>
+</body>
+</html>
